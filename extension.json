@@ -45,6 +45,11 @@
 				"html": 9210
 			}
 		},
+		"SyntaxHighlight": {
+			"Models": {
+				"html": "html"
+			}
+		},
 		"TemplateSandbox": {
 			"EditNamespaces": [
 				9210
