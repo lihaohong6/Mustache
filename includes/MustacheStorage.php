@@ -7,7 +7,7 @@ class MustacheStorage {
 	private static array $renderings = [];
 
 	public static function store( string $html ): string {
-		$id = wfRandomString( 16 );
+		$id = substr( sha1( $html ), 0, 16 );
 		self::$renderings[$id] = $html;
 		return $id;
 	}

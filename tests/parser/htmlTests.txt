@@ -1,5 +1,6 @@
 !! options
 version=2
+parsoid-compatible=wt2html
 !! end
 
 !! article
@@ -53,6 +54,9 @@ once=true transcludes a page only once
 {{#html:Snippet|once=true}}
 !! html
 <span>snippet</span>
+!! html/parsoid
+<p><span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=true"}},"i":0}}]}'>snippet</span></p>
+<span about="#mwt3" typeof="mw:Transclusion" data-mw='{"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=true"}},"i":0}}]}'></span>
 !! end
 
 !! test
@@ -63,6 +67,9 @@ once=false transcludes every time
 !! html
 <span>snippet</span>
 <span>snippet</span>
+!! html/parsoid
+<p><span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=false"}},"i":0}}]}'>snippet</span>
+<span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt3" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=false"}},"i":0}}]}'>snippet</span></p>
 !! end
 
 !! article
@@ -83,6 +90,8 @@ Unbalanced script tags
 {{#html:Open}}*/alert('xss');/*{{#html:Close}}
 !! html
 <script>/*</script><p>*/alert('xss');/*</p>*/
+!! html/parsoid
+<p><script typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1601224267cb83df"},"parts":[{"template":{"target":{"wt":"#html:Open","function":"html"},"params":{},"i":0}}]}'>/*</script>*/alert('xss');/*<span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt3" data-mw='{"name":"mustache-rendered","attrs":{"id":"e5c3be79eca73f3e"},"parts":[{"template":{"target":{"wt":"#html:Close","function":"html"},"params":{},"i":0}}]}'>*/</span></p>
 !! end
 
 !! article
@@ -97,6 +106,8 @@ Document-level tags are stripped
 {{#html:Document}}
 !! html
 <title>T</title><p>Body</p>
+!! html/parsoid
+<title typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"13733b935985d1e7"},"parts":[{"template":{"target":{"wt":"#html:Document","function":"html"},"params":{},"i":0}}]}'>Parser test</title><p about="#mwt1">Body</p>
 !! end
 
 !! article
