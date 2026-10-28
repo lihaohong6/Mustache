@@ -55,7 +55,7 @@ once=true transcludes a page only once
 !! html
 <span>snippet</span>
 !! html/parsoid
-<p><span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=true"}},"i":0}}]}'>snippet</span></p>
+<p><span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=true"}},"i":0}}]}'>snippet</span></p>
 <span about="#mwt3" typeof="mw:Transclusion" data-mw='{"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=true"}},"i":0}}]}'></span>
 !! end
 
@@ -68,8 +68,51 @@ once=false transcludes every time
 <span>snippet</span>
 <span>snippet</span>
 !! html/parsoid
-<p><span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=false"}},"i":0}}]}'>snippet</span>
-<span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt3" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=false"}},"i":0}}]}'>snippet</span></p>
+<p><span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=false"}},"i":0}}]}'>snippet</span>
+<span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt3" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=false"}},"i":0}}]}'>snippet</span></p>
+!! end
+
+!! article
+Template:SnippetLast
+!! text
+{{#html:Snippet|once=last}}
+!! endarticle
+
+!! test
+once=last transcludes a page only at the last occurrence
+!! wikitext
+<div>A</div>
+{{#html:Snippet|once=last}}
+<div>B</div>
+{{#html:Snippet|once=last}}
+<div>C</div>
+!! html
+<div>A</div>
+
+<div>B</div>
+<span>snippet</span>
+<div>C</div>
+!! html/parsoid
+<div>A</div>
+<p><span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"1"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=last"}},"i":0}}]}'></span></p>
+<div>B</div>
+<p><span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt3" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"1"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=last"}},"i":0}}]}'>snippet</span></p>
+<div>C</div>
+!! end
+
+!! test
+once=last uses the last occurrence across templates
+!! wikitext
+{{SnippetLast}}
+{{SnippetLast}}
+<div>C</div>
+!! html
+
+<span>snippet</span>
+<div>C</div>
+!! html/parsoid
+<p><span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"1"},"parts":[{"template":{"target":{"wt":"SnippetLast","href":"./Template:SnippetLast"},"params":{},"i":0}}]}'></span> <span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt3" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"1"},"parts":[{"template":{"target":{"wt":"SnippetLast","href":"./Template:SnippetLast"},"params":{},"i":0}}]}'>snippet</span></p>
+<div>C</div>
 !! end
 
 !! article
@@ -91,7 +134,7 @@ Unbalanced script tags
 !! html
 <script>/*</script><p>*/alert('xss');/*</p>*/
 !! html/parsoid
-<p><script typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1601224267cb83df"},"parts":[{"template":{"target":{"wt":"#html:Open","function":"html"},"params":{},"i":0}}]}'>/*</script>*/alert('xss');/*<span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt3" data-mw='{"name":"mustache-rendered","attrs":{"id":"e5c3be79eca73f3e"},"parts":[{"template":{"target":{"wt":"#html:Close","function":"html"},"params":{},"i":0}}]}'>*/</span></p>
+<p><script typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1601224267cb83df","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Open","function":"html"},"params":{},"i":0}}]}'>/*</script>*/alert('xss');/*<span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt3" data-mw='{"name":"mustache-rendered","attrs":{"id":"e5c3be79eca73f3e","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Close","function":"html"},"params":{},"i":0}}]}'>*/</span></p>
 !! end
 
 !! article
@@ -107,7 +150,7 @@ Document-level tags are stripped
 !! html
 <title>T</title><p>Body</p>
 !! html/parsoid
-<title typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"13733b935985d1e7"},"parts":[{"template":{"target":{"wt":"#html:Document","function":"html"},"params":{},"i":0}}]}'>Parser test</title><p about="#mwt1">Body</p>
+<title typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"13733b935985d1e7","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Document","function":"html"},"params":{},"i":0}}]}'>Parser test</title><p about="#mwt1">Body</p>
 !! end
 
 !! article
@@ -152,4 +195,28 @@ pst
 !! html
 {{#html:Snippet|once=true}}
 {{#html:Snippet}}
+!! end
+
+!! test
+inline=true keeps the rendering inside the paragraph
+!! wikitext
+A {{#html:Snippet|inline=true}} B
+!! html
+<p>A <span>snippet</span> B
+</p>
+!! end
+
+!! test
+inline=true is rendered separately from a block rendering of the same page
+!! wikitext
+{{#html:Snippet}}
+
+A {{#html:Snippet|inline=true}} B
+!! html
+<span>snippet</span>
+<p>A <span>snippet</span> B
+</p>
+!! html/parsoid
+<p><span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{},"i":0}}]}'>snippet</span></p>
+<p>A <span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt3" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"inline=true"}},"i":0}}]}'>snippet</span> B</p>
 !! end

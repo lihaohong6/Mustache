@@ -8,7 +8,7 @@ use MediaWiki\Tidy\TidyDriverBase;
 
 class MustacheHooks {
 
-	/** @var array<string, true> */
+	/** @var array<string, string> */
 	private array $transcludedHtmlPages = [];
 
 	public function __construct(
@@ -54,15 +54,20 @@ class MustacheHooks {
 			);
 		}
 
-		$key = $result['title']->getPrefixedDBkey();
-		if ( isset( $this->transcludedHtmlPages[$key] ) && MustacheUtils::transcludeOnce( $args, $frame ) ) {
-			return '';
+		$namedArgs = MustacheUtils::getArgs( $args, $frame );
+		$once = $namedArgs['once'] ?? '';
+		$inline = wfStringToBool( $namedArgs['inline'] ?? '' );
+		$key = $result['title']->getPrefixedDBkey() . ( $inline ? '|inline' : '' );
+		if ( isset( $this->transcludedHtmlPages[$key] ) ) {
+			return wfStringToBool( $once ) ? '' : $this->transcludedHtmlPages[$key];
 		}
-		$this->transcludedHtmlPages[$key] = true;
 
 		$html = $this->tidy->tidy( $result['content'] );
 
-		return $this->renderer->storeForOutput( $parser, $html );
+		$this->transcludedHtmlPages[$key] = $this->renderer->storeForOutput(
+			$parser, $html, $once === 'last', $inline
+		);
+		return $this->transcludedHtmlPages[$key];
 	}
 
 	public function onParserClearState( Parser $parser ): void {
@@ -81,6 +86,10 @@ class MustacheHooks {
 				$html
 			] = explode( '|', $replacement, 2 );
 			$map[$marker] = $html;
+			// If we only want the last occurrence, then we remove all markers except the last one
+			if ( str_contains( $marker, 'MUSTACHE_LAST_' ) ) {
+				$text = preg_replace( '/' . preg_quote( $marker, '/' ) . '/', '', $text, substr_count( $text, $marker ) - 1 );
+			}
 		}
 		$text = strtr( $text, $map );
 	}

@@ -75,13 +75,14 @@ class MustacheUtils {
 		return trim( $frame->expand( $args[0] ) );
 	}
 
-	public static function transcludeOnce( array $args, PPFrame $frame ): bool {
+	public static function getArgs( array $args, PPFrame $frame ): array {
+		$named = [];
 		foreach ( array_slice( $args, 1 ) as $arg ) {
 			$parts = explode( '=', $frame->expand( $arg ), 2 );
-			if ( count( $parts ) === 2 && trim( $parts[0] ) === 'once' ) {
-				return wfStringToBool( trim( $parts[1] ) );
+			if ( count( $parts ) === 2 ) {
+				$named[trim( $parts[0] )] = trim( $parts[1] );
 			}
 		}
-		return false;
+		return $named;
 	}
 }

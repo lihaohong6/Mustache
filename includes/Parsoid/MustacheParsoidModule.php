@@ -12,6 +12,7 @@ class MustacheParsoidModule implements ExtensionModule {
 	public function getConfig(): array {
 		return [
 			'name' => 'Mustache',
+			'domProcessors' => [ MustacheOnceLastProcessor::class ],
 			'tags' => [
 				[
 					'name' => 'mustache-rendered',
