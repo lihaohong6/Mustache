@@ -2,7 +2,9 @@
 
 namespace MediaWiki\Extension\Mustache;
 
+use MediaWiki\Context\RequestContext;
 use MediaWiki\Parser\Parser;
+use MediaWiki\Parser\ParserOptions;
 use MediaWiki\Parser\PPFrame;
 use MediaWiki\Tidy\TidyDriverBase;
 use WeakMap;
@@ -61,6 +63,10 @@ class MustacheHooks {
 			);
 		}
 
+		if ( $parser->getOptions()->getOption( 'mustacheSafeMode' ) ) {
+			return '';
+		}
+
 		$once = MustacheUtils::getArgs( $args, $frame )['once'] ?? '';
 		if ( $once === 'last' || wfStringToBool( $once ) ) {
 			// Template expansion cache would repeat the strip marker of the tag
@@ -93,6 +99,13 @@ class MustacheHooks {
 			fn () => ( $this->numRenderings[$parser][$id] ?? null ) === $occurrence ? $html : '',
 			'markerType' => 'nowiki',
 		];
+	}
+
+	public function onParserOptionsRegister( array &$defaults, array &$inCacheKey, array &$lazyLoad ): void {
+		$defaults['mustacheSafeMode'] = false;
+		$inCacheKey['mustacheSafeMode'] = true;
+		$lazyLoad['mustacheSafeMode'] = static fn ( ParserOptions $options ): bool =>
+			RequestContext::getMain()->getRequest()->getBool( 'safemode' );
 	}
 
 	public function onParserClearState( Parser $parser ): void {

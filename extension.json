@@ -88,6 +88,7 @@
 	"Hooks": {
 		"ParserFirstCallInit": "main",
 		"ParserClearState": "main",
+		"ParserOptionsRegister": "main",
 		"CodeEditorGetPageLanguage": "codeeditor",
 		"getUserPermissionsErrors": "permissions"
 	},
