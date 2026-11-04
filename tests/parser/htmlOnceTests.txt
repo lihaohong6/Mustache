@@ -101,3 +101,28 @@ once=true transcludes a page only once across templates
 </p>
 <div>C</div>
 !! end
+
+!! article
+MediaWiki:Parser-template-loop-warning
+!! text
+{{lc:LOOP}}
+!! endarticle
+
+!! article
+Template:Loop
+!! text
+{{#html:Snippet|once=true}}{{Loop}}{{#html:Snippet|once=true}}
+!! endarticle
+
+!! test
+once=true survives a nested parse
+The template loop warning contains braces, so it is transformed by a separate parser. If data are shared between
+parsers, the message parser will clean data pertaining to |once=true on the main parser.
+!! wikitext
+{{Loop}}
+!! html/php
+<p><span>snippet</span><span class="error">loop</span>
+</p>
+!! html/parsoid
+<p><span data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"0"},"parts":[{"template":{"target":{"wt":"Loop","href":"./Template:Loop"},"params":{},"i":0}}]}' typeof="mw:Extension/mustache-rendered mw:Transclusion">snippet</span><span class="error">loop</span></p>
+!! end

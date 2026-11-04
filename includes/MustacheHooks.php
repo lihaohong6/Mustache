@@ -5,19 +5,22 @@ namespace MediaWiki\Extension\Mustache;
 use MediaWiki\Parser\Parser;
 use MediaWiki\Parser\PPFrame;
 use MediaWiki\Tidy\TidyDriverBase;
+use WeakMap;
 
 class MustacheHooks {
 
-	/** @var array<string, string> */
-	private array $transcludedHtmlPages = [];
+	/** @var WeakMap<Parser, array<string, string>> */
+	private WeakMap $transcludedHtmlPages; // Imitates the pattern in Cite and Scribunto
 
-	/** @var array<string, int> */
-	private array $numRenderings = []; // For tracking |once=last tags
+	/** @var WeakMap<Parser, array<string, int>> */
+	private WeakMap $numRenderings; // For tracking |once=last tags
 
 	public function __construct(
 		private readonly MustacheRenderer $renderer,
 		private readonly TidyDriverBase $tidy
 	) {
+		$this->transcludedHtmlPages = new WeakMap();
+		$this->numRenderings = new WeakMap();
 	}
 
 	public static function onRegistration(): void {
@@ -64,31 +67,36 @@ class MustacheHooks {
 			$frame->setVolatile();
 		}
 		$key = $result['title']->getPrefixedDBkey();
-		if ( !isset( $this->transcludedHtmlPages[$key] ) ) {
+		$pages = $this->transcludedHtmlPages[$parser] ?? [];
+		if ( !isset( $pages[$key] ) ) {
 			$html = $this->tidy->tidy( $result['content'] );
-			$this->transcludedHtmlPages[$key] = $this->renderer->storeForOutput( $html, $once === 'last' );
+			$pages[$key] = $this->renderer->storeForOutput( $html, $once === 'last' );
+			$this->transcludedHtmlPages[$parser] = $pages;
 		} elseif ( wfStringToBool( $once ) ) {
 			return '';
 		}
-		return [ $this->transcludedHtmlPages[$key], 'noparse' => false ];
+		return [ $pages[$key], 'noparse' => false ];
 	}
 
-	public function renderStored( ?string $content, array $attribs ): array {
+	public function renderStored( ?string $content, array $attribs, Parser $parser ): array {
 		$id = $attribs['id'] ?? '';
 		$html = MustacheStorage::get( $id ) ?? '';
 		if ( ( $attribs['last'] ?? '' ) !== '1' ) {
 			return [ $html, 'markerType' => 'nowiki' ];
 		}
 		// Evaluated at unstrip time, once every occurrence has been counted
-		$this->numRenderings[$id] = ( $this->numRenderings[$id] ?? 0 ) + 1;
-		$occurrence = $this->numRenderings[$id];
+		$counts = $this->numRenderings[$parser] ?? [];
+		$occurrence = ( $counts[$id] ?? 0 ) + 1;
+		$counts[$id] = $occurrence;
+		$this->numRenderings[$parser] = $counts;
 		return [
-			fn () => $this->numRenderings[$id] === $occurrence ? $html : '',
+			fn () => ( $this->numRenderings[$parser][$id] ?? null ) === $occurrence ? $html : '',
 			'markerType' => 'nowiki',
 		];
 	}
 
 	public function onParserClearState( Parser $parser ): void {
-		$this->transcludedHtmlPages = [];
+		unset( $this->transcludedHtmlPages[$parser] );
+		unset( $this->numRenderings[$parser] );
 	}
 }
