@@ -11,6 +11,9 @@ class MustacheHooks {
 	/** @var array<string, string> */
 	private array $transcludedHtmlPages = [];
 
+	/** @var array<string, int> */
+	private array $numRenderings = []; // For tracking |once=last tags
+
 	public function __construct(
 		private readonly MustacheRenderer $renderer,
 		private readonly TidyDriverBase $tidy
@@ -31,6 +34,7 @@ class MustacheHooks {
 			],
 			Parser::SFH_OBJECT_ARGS
 		);
+		$parser->setHook( 'mustache-rendered', [ $this, 'renderStored' ] );
 	}
 
 	public function renderHtml( Parser $parser, PPFrame $frame, array $args ): string|array {
@@ -54,43 +58,37 @@ class MustacheHooks {
 			);
 		}
 
-		$namedArgs = MustacheUtils::getArgs( $args, $frame );
-		$once = $namedArgs['once'] ?? '';
-		$inline = wfStringToBool( $namedArgs['inline'] ?? '' );
-		$key = $result['title']->getPrefixedDBkey() . ( $inline ? '|inline' : '' );
-		if ( isset( $this->transcludedHtmlPages[$key] ) ) {
-			return wfStringToBool( $once ) ? '' : $this->transcludedHtmlPages[$key];
+		$once = MustacheUtils::getArgs( $args, $frame )['once'] ?? '';
+		if ( $once === 'last' ) {
+			// Template expansion cache would repeat the strip marker of the tag
+			$frame->setVolatile();
 		}
+		$key = $result['title']->getPrefixedDBkey();
+		if ( !isset( $this->transcludedHtmlPages[$key] ) ) {
+			$html = $this->tidy->tidy( $result['content'] );
+			$this->transcludedHtmlPages[$key] = $this->renderer->storeForOutput( $html, $once === 'last' );
+		} elseif ( wfStringToBool( $once ) ) {
+			return '';
+		}
+		return [ $this->transcludedHtmlPages[$key], 'noparse' => false ];
+	}
 
-		$html = $this->tidy->tidy( $result['content'] );
-
-		$this->transcludedHtmlPages[$key] = $this->renderer->storeForOutput(
-			$parser, $html, $once === 'last', $inline
-		);
-		return $this->transcludedHtmlPages[$key];
+	public function renderStored( ?string $content, array $attribs ): array {
+		$id = $attribs['id'] ?? '';
+		$html = MustacheStorage::get( $id ) ?? '';
+		if ( ( $attribs['last'] ?? '' ) !== '1' ) {
+			return [ $html, 'markerType' => 'nowiki' ];
+		}
+		// Evaluated at unstrip time, once every occurrence has been counted
+		$this->numRenderings[$id] = ( $this->numRenderings[$id] ?? 0 ) + 1;
+		$occurrence = $this->numRenderings[$id];
+		return [
+			fn () => $this->numRenderings[$id] === $occurrence ? $html : '',
+			'markerType' => 'nowiki',
+		];
 	}
 
 	public function onParserClearState( Parser $parser ): void {
 		$this->transcludedHtmlPages = [];
-	}
-
-	public function onParserAfterTidy( Parser $parser, string &$text ): void {
-		$replacements = $parser->getOutput()->getExtensionData( 'mustacheRenderings' );
-		if ( !is_array( $replacements ) ) {
-			return;
-		}
-		$map = [];
-		foreach ( $replacements as $replacement => $boolValue ) {
-			[
-				$marker,
-				$html
-			] = explode( '|', $replacement, 2 );
-			$map[$marker] = $html;
-			// If we only want the last occurrence, then we remove all markers except the last one
-			if ( str_contains( $marker, 'MUSTACHE_LAST_' ) ) {
-				$text = preg_replace( '/' . preg_quote( $marker, '/' ) . '/', '', $text, substr_count( $text, $marker ) - 1 );
-			}
-		}
-		$text = strtr( $text, $map );
 	}
 }

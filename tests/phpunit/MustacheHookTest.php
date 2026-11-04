@@ -24,6 +24,7 @@ class MustacheHookTest extends MediaWikiIntegrationTestCase {
 	 */
 	public function testRenderHtmlWithNoTemplate() {
 		$parser = $this->createMock( Parser::class );
+		$parser->method( 'getOutputType' )->willReturn( Parser::OT_HTML );
 		$frame = $this->createMock( PPFrame::class );
 		$args = [];
 
@@ -38,6 +39,7 @@ class MustacheHookTest extends MediaWikiIntegrationTestCase {
 	 */
 	public function testRenderHtmlWithEmptyTemplateName() {
 		$parser = $this->createMock( Parser::class );
+		$parser->method( 'getOutputType' )->willReturn( Parser::OT_HTML );
 		$frame = $this->createMock( PPFrame::class );
 		$args = [ '' ];
 
@@ -57,6 +59,7 @@ class MustacheHookTest extends MediaWikiIntegrationTestCase {
 	 */
 	public function testRenderHtmlWithInvalidTemplateName() {
 		$parser = $this->createMock( Parser::class );
+		$parser->method( 'getOutputType' )->willReturn( Parser::OT_HTML );
 		$frame = $this->createMock( PPFrame::class );
 		$args = [ 'Invalid>Name' ];
 
@@ -70,81 +73,5 @@ class MustacheHookTest extends MediaWikiIntegrationTestCase {
 		$this->assertIsString( $result );
 		$this->assertStringContainsString( '(mustache-error-invalid-template: ', $result );
 		$this->assertStringContainsString( 'Invalid&gt;Name', $result );
-	}
-
-	/**
-	 * @covers MediaWiki\Extension\Mustache\MustacheHooks::onParserAfterTidy
-	 */
-	public function testOnParserAfterTidyWithNoRenderings() {
-		$parser = $this->createMock( Parser::class );
-		$text = '<p>Some content</p>';
-
-		$parserOutput = $this->createMock( 'ParserOutput' );
-		$parserOutput->expects( $this->once() )
-			->method( 'getExtensionData' )
-			->with( 'mustacheRenderings' )
-			->willReturn( null );
-
-		$parser->expects( $this->once() )
-			->method( 'getOutput' )
-			->willReturn( $parserOutput );
-
-		$textAfter = $text;
-		$this->hooks->onParserAfterTidy( $parser, $textAfter );
-
-		$this->assertSame( $text, $textAfter );
-	}
-
-	/**
-	 * @covers MediaWiki\Extension\Mustache\MustacheHooks::onParserAfterTidy
-	 */
-	public function testOnParserAfterTidyWithEmptyRenderingsArray() {
-		$parser = $this->createMock( Parser::class );
-		$text = '<p>Some content</p>';
-
-		$parserOutput = $this->createMock( 'ParserOutput' );
-		$parserOutput->expects( $this->once() )
-			->method( 'getExtensionData' )
-			->with( 'mustacheRenderings' )
-			->willReturn( [] );
-
-		$parser->expects( $this->once() )
-			->method( 'getOutput' )
-			->willReturn( $parserOutput );
-
-		$textAfter = $text;
-		$this->hooks->onParserAfterTidy( $parser, $textAfter );
-
-		$this->assertSame( $text, $textAfter );
-	}
-
-	/**
-	 * @covers MediaWiki\Extension\Mustache\MustacheHooks::onParserAfterTidy
-	 */
-	public function testOnParserAfterTidyReplacesMarkers() {
-		$parser = $this->createMock( Parser::class );
-		$marker1 = '<div>​MUSTACHE_test1_END</div>';
-		$marker2 = '<div>​MUSTACHE_test2_END</div>';
-		$html1 = '<div class="rendered-1">Content 1|</div>';
-		$html2 = '<div class="rendered-2">Content 2</div>';
-
-		$text = "<p>Before $marker1 Middle $marker2 After</p>";
-
-		$parserOutput = $this->createMock( 'ParserOutput' );
-		$parserOutput->expects( $this->once() )
-			->method( 'getExtensionData' )
-			->with( 'mustacheRenderings' )
-			->willReturn( [ $marker1 . '|' . $html1 => true, $marker2 . '|' . $html2 => true ] );
-
-		$parser->expects( $this->once() )
-			->method( 'getOutput' )
-			->willReturn( $parserOutput );
-
-		$this->hooks->onParserAfterTidy( $parser, $text );
-
-		$this->assertStringContainsString( $html1, $text );
-		$this->assertStringContainsString( $html2, $text );
-		$this->assertStringNotContainsString( $marker1, $text );
-		$this->assertStringNotContainsString( $marker2, $text );
 	}
 }

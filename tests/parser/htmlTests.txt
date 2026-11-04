@@ -25,6 +25,21 @@ HTML with inline scripts
 <div>A</div>
 {{#html:Complex}}
 <div>B</div>
+!! html/php
+<div>A</div>
+<p class="mw-empty-elt"></p><div class="test">
+  <p>Content</p>
+  <style>
+  .test {
+	color: #eee;
+  }
+  </style>
+  <script>
+    console.log("{{{Loaded}}}");
+  </script>
+</div>
+<p class="mw-empty-elt"></p>
+<div>B</div>
 !! html
 <div>A</div>
 <div class="test">
@@ -53,7 +68,8 @@ once=true transcludes a page only once
 {{#html:Snippet|once=true}}
 {{#html:Snippet|once=true}}
 !! html
-<span>snippet</span>
+<p><span>snippet</span>
+</p>
 !! html/parsoid
 <p><span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=true"}},"i":0}}]}'>snippet</span></p>
 <span about="#mwt3" typeof="mw:Transclusion" data-mw='{"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=true"}},"i":0}}]}'></span>
@@ -65,8 +81,9 @@ once=false transcludes every time
 {{#html:Snippet|once=false}}
 {{#html:Snippet|once=false}}
 !! html
+<p><span>snippet</span>
 <span>snippet</span>
-<span>snippet</span>
+</p>
 !! html/parsoid
 <p><span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=false"}},"i":0}}]}'>snippet</span>
 <span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt3" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"once=false"}},"i":0}}]}'>snippet</span></p>
@@ -88,9 +105,11 @@ once=last transcludes a page only at the last occurrence
 <div>C</div>
 !! html
 <div>A</div>
-
+<p class="mw-empty-elt">
+</p>
 <div>B</div>
-<span>snippet</span>
+<p><span>snippet</span>
+</p>
 <div>C</div>
 !! html/parsoid
 <div>A</div>
@@ -102,13 +121,16 @@ once=last transcludes a page only at the last occurrence
 
 !! test
 once=last uses the last occurrence across templates
+This tests for volatile frames similar Extension:Variables where caching of argument-less template output
+is undesirable.
 !! wikitext
 {{SnippetLast}}
 {{SnippetLast}}
 <div>C</div>
 !! html
-
+<p>
 <span>snippet</span>
+</p>
 <div>C</div>
 !! html/parsoid
 <p><span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"1"},"parts":[{"template":{"target":{"wt":"SnippetLast","href":"./Template:SnippetLast"},"params":{},"i":0}}]}'></span> <span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt3" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"1"},"parts":[{"template":{"target":{"wt":"SnippetLast","href":"./Template:SnippetLast"},"params":{},"i":0}}]}'>snippet</span></p>
@@ -132,7 +154,8 @@ Unbalanced script tags
 !! wikitext
 {{#html:Open}}*/alert('xss');/*{{#html:Close}}
 !! html
-<script>/*</script><p>*/alert('xss');/*</p>*/
+<p><script>/*</script>*/alert('xss');/**/
+</p>
 !! html/parsoid
 <p><script typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1601224267cb83df","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Open","function":"html"},"params":{},"i":0}}]}'>/*</script>*/alert('xss');/*<span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt3" data-mw='{"name":"mustache-rendered","attrs":{"id":"e5c3be79eca73f3e","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Close","function":"html"},"params":{},"i":0}}]}'>*/</span></p>
 !! end
@@ -148,7 +171,8 @@ Document-level tags are stripped
 !! wikitext
 {{#html:Document}}
 !! html
-<title>T</title><p>Body</p>
+<p><title>T</title></p><p>Body</p>
+<p class="mw-empty-elt"></p>
 !! html/parsoid
 <title typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"13733b935985d1e7","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Document","function":"html"},"params":{},"i":0}}]}'>Parser test</title><p about="#mwt1">Body</p>
 !! end
@@ -163,6 +187,10 @@ Html:UnclosedHtml
 Unclosed html and body tags are balanced
 !! wikitext
 {{#html:UnclosedHtml}}
+<div>B</div>
+!! html/php
+<p class="mw-empty-elt"></p><div>A</div>
+<p class="mw-empty-elt"></p>
 <div>B</div>
 !! html
 <div>A</div>
@@ -180,6 +208,10 @@ Unclosed comments do not hide subsequent content
 !! wikitext
 {{#html:OpenComment}}
 <div>B</div>
+!! html/php
+<p class="mw-empty-elt"></p><div>A</div><!---->
+<p class="mw-empty-elt"></p>
+<div>B</div>
 !! html
 <div>A</div><!---->
 <div>B</div>
@@ -195,28 +227,4 @@ pst
 !! html
 {{#html:Snippet|once=true}}
 {{#html:Snippet}}
-!! end
-
-!! test
-inline=true keeps the rendering inside the paragraph
-!! wikitext
-A {{#html:Snippet|inline=true}} B
-!! html
-<p>A <span>snippet</span> B
-</p>
-!! end
-
-!! test
-inline=true is rendered separately from a block rendering of the same page
-!! wikitext
-{{#html:Snippet}}
-
-A {{#html:Snippet|inline=true}} B
-!! html
-<span>snippet</span>
-<p>A <span>snippet</span> B
-</p>
-!! html/parsoid
-<p><span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{},"i":0}}]}'>snippet</span></p>
-<p>A <span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt3" data-mw='{"name":"mustache-rendered","attrs":{"id":"1521d51d63753a8b","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Snippet","function":"html"},"params":{"1":{"wt":"inline=true"}},"i":0}}]}'>snippet</span> B</p>
 !! end
