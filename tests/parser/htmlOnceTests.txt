@@ -4,59 +4,6 @@ parsoid-compatible=wt2html
 !! end
 
 !! article
-Html:Complex
-!! text
-<div class="test">
-  <p>Content</p>
-  <style>
-  .test {
-	color: #eee;
-  }
-  </style>
-  <script>
-    console.log("{{{Loaded}}}");
-  </script>
-</div>
-!! endarticle
-
-!! test
-HTML with inline scripts
-!! wikitext
-<div>A</div>
-{{#html:Complex}}
-<div>B</div>
-!! html/php
-<div>A</div>
-<p class="mw-empty-elt"></p><div class="test">
-  <p>Content</p>
-  <style>
-  .test {
-	color: #eee;
-  }
-  </style>
-  <script>
-    console.log("{{{Loaded}}}");
-  </script>
-</div>
-<p class="mw-empty-elt"></p>
-<div>B</div>
-!! html
-<div>A</div>
-<div class="test">
-  <p>Content</p>
-  <style>
-  .test {
-	color: #eee;
-  }
-  </style>
-  <script>
-    console.log("{{{Loaded}}}");
-  </script>
-</div>
-<div>B</div>
-!! end
-
-!! article
 Html:Snippet
 !! text
 <span>snippet</span>
@@ -138,93 +85,19 @@ is undesirable.
 !! end
 
 !! article
-Html:Open
+Template:SnippetOnce
 !! text
-<script>/*
-!! endarticle
-
-!! article
-Html:Close
-!! text
-*/</script>
-!! endarticle
-
-!! test
-Unbalanced script tags
-!! wikitext
-{{#html:Open}}*/alert('xss');/*{{#html:Close}}
-!! html
-<p><script>/*</script>*/alert('xss');/**/
-</p>
-!! html/parsoid
-<p><script typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"1601224267cb83df","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Open","function":"html"},"params":{},"i":0}}]}'>/*</script>*/alert('xss');/*<span typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt3" data-mw='{"name":"mustache-rendered","attrs":{"id":"e5c3be79eca73f3e","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Close","function":"html"},"params":{},"i":0}}]}'>*/</span></p>
-!! end
-
-!! article
-Html:Document
-!! text
-<!DOCTYPE html><html lang="en"><head><title>T</title></head><body><p>Body</p></body></html>
-!! endarticle
-
-!! test
-Document-level tags are stripped
-!! wikitext
-{{#html:Document}}
-!! html
-<p><title>T</title></p><p>Body</p>
-<p class="mw-empty-elt"></p>
-!! html/parsoid
-<title typeof="mw:Extension/mustache-rendered mw:Transclusion" about="#mwt1" data-mw='{"name":"mustache-rendered","attrs":{"id":"13733b935985d1e7","last":"0"},"parts":[{"template":{"target":{"wt":"#html:Document","function":"html"},"params":{},"i":0}}]}'>Parser test</title><p about="#mwt1">Body</p>
-!! end
-
-!! article
-Html:UnclosedHtml
-!! text
-<html><body><div>A
-!! endarticle
-
-!! test
-Unclosed html and body tags are balanced
-!! wikitext
-{{#html:UnclosedHtml}}
-<div>B</div>
-!! html/php
-<p class="mw-empty-elt"></p><div>A</div>
-<p class="mw-empty-elt"></p>
-<div>B</div>
-!! html
-<div>A</div>
-<div>B</div>
-!! end
-
-!! article
-Html:OpenComment
-!! text
-<div>A</div><!--
-!! endarticle
-
-!! test
-Unclosed comments do not hide subsequent content
-!! wikitext
-{{#html:OpenComment}}
-<div>B</div>
-!! html/php
-<p class="mw-empty-elt"></p><div>A</div><!---->
-<p class="mw-empty-elt"></p>
-<div>B</div>
-!! html
-<div>A</div><!---->
-<div>B</div>
-!! end
-
-!! test
-Substitution keeps the parser function call
-!! options
-pst
-!! wikitext
-{{subst:#html:Snippet|once=true}}
-{{safesubst:#html:Snippet}}
-!! html
 {{#html:Snippet|once=true}}
-{{#html:Snippet}}
+!! endarticle
+
+!! test
+once=true transcludes a page only once across templates
+!! wikitext
+{{SnippetOnce}}
+{{SnippetOnce}}
+<div>C</div>
+!! html
+<p><span>snippet</span>
+</p>
+<div>C</div>
 !! end

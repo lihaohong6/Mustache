@@ -1,0 +1,75 @@
+!! options
+version=2
+parsoid-compatible=wt2html
+!! end
+
+!! article
+Html:Complex
+!! text
+<div class="test">
+  <p>Content</p>
+  <style>
+  .test {
+	color: #eee;
+  }
+  </style>
+  <script>
+    console.log("{{{Loaded}}}");
+  </script>
+</div>
+!! endarticle
+
+!! test
+HTML with inline scripts
+!! wikitext
+<div>A</div>
+{{#html:Complex}}
+<div>B</div>
+!! html/php
+<div>A</div>
+<p class="mw-empty-elt"></p><div class="test">
+  <p>Content</p>
+  <style>
+  .test {
+	color: #eee;
+  }
+  </style>
+  <script>
+    console.log("{{{Loaded}}}");
+  </script>
+</div>
+<p class="mw-empty-elt"></p>
+<div>B</div>
+!! html
+<div>A</div>
+<div class="test">
+  <p>Content</p>
+  <style>
+  .test {
+	color: #eee;
+  }
+  </style>
+  <script>
+    console.log("{{{Loaded}}}");
+  </script>
+</div>
+<div>B</div>
+!! end
+
+!! article
+Html:Snippet
+!! text
+<span>snippet</span>
+!! endarticle
+
+!! test
+Substitution keeps the parser function call
+!! options
+pst
+!! wikitext
+{{subst:#html:Snippet|once=true}}
+{{safesubst:#html:Snippet}}
+!! html
+{{#html:Snippet|once=true}}
+{{#html:Snippet}}
+!! end

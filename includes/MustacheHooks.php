@@ -59,7 +59,7 @@ class MustacheHooks {
 		}
 
 		$once = MustacheUtils::getArgs( $args, $frame )['once'] ?? '';
-		if ( $once === 'last' ) {
+		if ( $once === 'last' || wfStringToBool( $once ) ) {
 			// Template expansion cache would repeat the strip marker of the tag
 			$frame->setVolatile();
 		}
